@@ -74,7 +74,7 @@ audio{width:100%;margin-top:12px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
 <script>
-const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxkl8_9AmnLM1aKbhLHPFvO0AJbrzWujcn3ciUt57jj4Yw1AyQvPcszTcceXjBLFFDA/exec";
+const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzQD53RYwD_24sNfnrXBm12AfwgExz-UtChEi_3UmehOFd12pmUM2PpIH9dnDUkztM_/exec";
 let modo='grabar',stream=null,ctx=null,proc=null,src=null,an=null,enc=null,mp3=[],wav=[],wavLen=0,rec=null,chunks=[],grabando=false,pausado=false,timer=null,seg=0,blob=null,ext='mp3',tipo='audio/mpeg',maxTimer=null;
 function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0')}
 function msg(t,err){const m=document.getElementById('msg');m.textContent=t;m.className='msg '+(err?'error':'ok')}
