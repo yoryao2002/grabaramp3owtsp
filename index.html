@@ -143,7 +143,44 @@ document.getElementById('archivo').onchange=e=>{
   document.getElementById('infoSubir').textContent="Listo: "+f.name+" · "+(f.size/1024/1024).toFixed(2)+" MB · Escúchalo antes de enviar.";
   upd();
 };
-document.getElementById('btnEnviar').onclick=()=>{
+function pedirConfirmacion(){
+  const nombre=document.getElementById('nombre').value.trim();
+  if(nombre.length<3){msg("Escribe tu nombre completo.",true);return;}
+  if(!blob){msg("Primero graba o sube tu audio.",true);return;}
+  const sel=document.getElementById('carpeta');
+  const seccionNombre=sel.value? sel.options[sel.selectedIndex].text : 'General';
+  const formato=document.getElementById('formato') ? document.getElementById('formato').value.toUpperCase() : ext.toUpperCase();
+  if(!confirm('¿Enviar este audio?\n\n👤 Nombre: '+nombre+'\n📁 Sección: '+seccionNombre+'\n🎵 Formato: '+formato+'\n\nSi todo está correcto, dale Aceptar.')) return;
+  enviarAudio(false);
+}
+async function enviarAudio(reemplazar){
+  const nombre=document.getElementById('nombre').value.trim();
+  const carpetaId=document.getElementById('carpeta').value;
+  if(!carpetaId && !reemplazar && !confirm('No elegiste sección. ¿Enviar a la carpeta general?')) return;
+  const btn=document.getElementById('btnEnviar'); btn.disabled=true; btn.textContent="Enviando... no cierres la página";
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const base64=reader.result.split(',')[1];
+    const fileName='grabacion.'+ext;
+    fetch(WEBAPP_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({nombreEstudiante:nombre,carpetaId:carpetaId,fileName:fileName,mimeType:tipo,base64:base64,reemplazar:!!reemplazar})})
+    .then(r=>r.json()).then(j=>{
+      if(j.ok){ document.getElementById('exitoDetalle').textContent="Guardado como: "+nombre+" · Formato: "+ext.toUpperCase(); document.getElementById('exito').classList.add('show'); return; }
+      btn.disabled=false; btn.textContent="✅ Enviar audio";
+      if(j.error==='YA_ENVIO'){
+        if(confirm('Ya enviaste un audio con el nombre "'+nombre+'" en esta sección.\n\n¿Quieres reemplazarlo con este nuevo audio?\n\nSi dices que sí, el anterior se borra. Si dices que no, no se envía nada.')){ enviarAudio(true); }
+        return;
+      }
+      if(j.error==='VENCIDA'){ msg("Esta sección ya cerró (fecha límite vencida). Pregúntale a tu docente.",true); return; }
+      msg("Error al enviar: "+(j.error||"Intenta de nuevo."),true);
+    })
+    .catch(()=>{btn.disabled=false;btn.textContent="✅ Enviar audio";msg("Error al enviar. Intenta de nuevo.",true);});
+  };
+  reader.readAsDataURL(blob);
+}
+document.getElementById('btnEnviar').onclick=()=>{ pedirConfirmacion(); };
+// Funcion vieja desactivada, se deja el onclick nuevo arriba
+document.getElementById('btnEnviar').onclick=()=>{ pedirConfirmacion(); };
+function __viejoEnviar(){
   const nombre=document.getElementById('nombre').value.trim();
   if(nombre.length<3){msg("Escribe tu nombre completo.",true);return;}
   if(!blob){msg("Primero graba o sube tu audio.",true);return;}
@@ -171,7 +208,7 @@ document.getElementById('btnEnviar').onclick=()=>{
 <div id="zonaD" style="display:none">
 <label>🔍 Buscar por nombre del estudiante</label><input id="buscar" placeholder="Ej: María López" oninput="buscarAudios()"><div id="resBuscar"></div>
 <label>Crear sección</label><div style="display:flex;gap:8px"><input id="nuevaSeccion" placeholder="Ej: Sección A"><button onclick="crearSeccion()" style="width:auto;background:#2563eb;color:#fff">+ Crear</button></div>
-<button onclick="cargarSecciones()" style="background:#0ea5e9;color:#fff;margin-top:8px">🔄 Actualizar secciones</button><div id="msgSecciones" style="font-size:13px;color:#64748b;margin-top:6px"></div><div id="listaSecciones" style="margin-top:12px"></div>
+<button onclick="cargarSecciones()" style="background:#0ea5e9;color:#fff;margin-top:8px">🔄 Actualizar secciones</button><div id="msgSecciones" style="font-size:13px;color:#64748b;margin-top:6px"></div><div id="contadorTotal" style="background:#eff6ff;border:2px solid #2563eb;border-radius:12px;padding:12px;font-weight:800;margin-top:8px">Cargando...</div><div id="listaSecciones" style="margin-top:12px"></div>
 <h3 style="margin-top:16px">Audios de la sección: <span id="tituloSec">General</span></h3>
 <button onclick="cargarAudios()" style="background:#0ea5e9;color:#fff">🔄 Actualizar</button>
 <div id="listaAudios"></div>
@@ -199,7 +236,7 @@ async function cargarSecciones(){
     const sel=document.getElementById('carpeta'); sel.innerHTML='<option value="">Elige tu sección</option>'; list.filter(c=>c.activa!==false).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nombre;sel.appendChild(o)});
     const div=document.getElementById('listaSecciones'); div.innerHTML='<b>Secciones creadas:</b>';
     div.innerHTML+='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between"><span>📂 General</span><button onclick="verSeccion(\'\',\'General\')" style="width:auto;padding:8px 12px;background:#2563eb;color:#fff">Ver</button></div>';
-    list.forEach(c=>{ const activa=c.activa!==false; div.innerHTML+='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>📁 '+c.nombre+' '+(activa?'<small style="color:#16a34a;font-weight:800">● Activa</small>':'<small style="color:#94a3b8;font-weight:800">○ Inactiva</small>')+'</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button onclick="toggleSeccion(\''+c.id+'\','+(activa?'false':'true')+')" style="width:auto;padding:8px 12px;background:'+(activa?'#f59e0b':'#16a34a')+';color:#fff">'+(activa?'⏸️ Desactivar':'▶️ Activar')+'</button><button onclick="verSeccion(\''+c.id+'\',\''+c.nombre.replace(/\'/g,'')+'\')" style="width:auto;padding:8px 12px;background:#2563eb;color:#fff">Ver</button><button onclick="borrarSeccion(\''+c.id+'\',\''+c.nombre.replace(/\'/g,'')+'\')" style="width:auto;padding:8px 12px;background:#dc2626;color:#fff">Eliminar</button></span></div>'; });
+list.forEach(c=>{ const activa=c.activa!==false; const vencida=!!c.vencida; div.innerHTML+='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:6px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>📁 '+c.nombre+' '+(activa?'<small style="color:#16a34a;font-weight:800">● Activa</small>':'<small style="color:#94a3b8;font-weight:800">○ Inactiva</small>')+' · <small>🎤 '+ (c.conteo||0) +' audio(s)</small> '+(vencida?'<small style="color:#dc2626;font-weight:800">⏰ Vencida</small>':'')+'</span></div><div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap"><label style="margin:0;font-size:13px">📅 Límite:</label><input type="date" id="lim-'+c.id+'" value="'+(c.limite||'')+'" style="width:auto;padding:8px"><button onclick="guardarLimite(\''+c.id+'\')" style="width:auto;padding:8px 12px;background:#2563eb;color:#fff">Guardar</button><button onclick="quitarLimite(\''+c.id+'\')" style="width:auto;padding:8px 12px;background:#e2e8f0;color:#0f172a">Quitar</button></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px"><button onclick="toggleSeccion(\''+c.id+'\','+(activa?'false':'true')+')" style="width:auto;padding:8px 12px;background:'+(activa?'#f59e0b':'#16a34a')+';color:#fff">'+(activa?'⏸️ Desactivar':'▶️ Activar')+'</button><button onclick="verSeccion(\''+c.id+'\',\''+c.nombre.replace(/\'/g,'')+'\')" style="width:auto;padding:8px 12px;background:#2563eb;color:#fff">Ver</button><button onclick="borrarSeccion(\''+c.id+'\',\''+c.nombre.replace(/\'/g,'')+'\')" style="width:auto;padding:8px 12px;background:#dc2626;color:#fff">Eliminar</button></div></div>'; });
   }catch(e){ const m=document.getElementById('msgSecciones'); if(m) m.textContent='⚠️ No se pudieron cargar las secciones. Toca Actualizar secciones.'; }
 }
 function verSeccion(id,nombre){ seccionActual=id; document.getElementById('tituloSec').textContent=nombre; cargarAudios(); }
@@ -218,6 +255,18 @@ async function toggleSeccion(id, activa){
     }
     cargarSecciones();
   }catch(e){ alert('No se pudo conectar con Google. Intenta de nuevo.'); }
+}
+async function guardarLimite(id){
+  const fecha=document.getElementById('lim-'+id).value;
+  if(!fecha) return alert('Elige una fecha');
+  const r=await fetch(WEBAPP_URL+"?action=setLimite&clave="+encodeURIComponent(claveD)+"&carpetaId="+encodeURIComponent(id)+"&fecha="+encodeURIComponent(fecha));
+  const j=await r.json().catch(()=>({}));
+  if(j.ok){ cargarSecciones(); } else { alert('No se pudo guardar la fecha.'); }
+}
+async function quitarLimite(id){
+  const r=await fetch(WEBAPP_URL+"?action=setLimite&clave="+encodeURIComponent(claveD)+"&carpetaId="+encodeURIComponent(id)+"&fecha=");
+  const j=await r.json().catch(()=>({}));
+  if(j.ok){ cargarSecciones(); } else { alert('No se pudo quitar la fecha.'); }
 }
 async function borrarSeccion(id,nombre){
   if(!confirm('¿Eliminar la sección "'+nombre+'" y todo lo que tiene dentro?')) return;
