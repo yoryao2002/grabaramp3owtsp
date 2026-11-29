@@ -89,7 +89,10 @@ async function iniciar(){
       const mime=f==='opus'?'audio/ogg;codecs=opus':'audio/ogg;codecs=opus'; recChunks=[]; mediaRec=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported(mime)?mime:undefined});
       mediaRec.ondataavailable=e=>{if(e.data.size>0)recChunks.push(e.data)}; mediaRec.start(250);
     } else {
-      processor=audioCtx.createScriptProcessor(4096,1,1); processor.connect(audioCtx.destination);
+      processor=audioCtx.createScriptProcessor(4096,1,1);
+      const silencio=audioCtx.createGain(); silencio.gain.value=0;
+      processor.connect(silencio); silencio.connect(audioCtx.destination);
+      sourceNode.connect(processor);
       if(f==='mp3'){ if(typeof lamejs==='undefined')throw new Error('mp3-no'); encoder=new lamejs.Mp3Encoder(1,audioCtx.sampleRate,128); mp3Chunks=[]; }
       else { wavChunks=[]; wavLen=0; }
       processor.onaudioprocess=e=>{ if(!grabando||pausado)return; const inp=e.inputBuffer.getChannelData(0); const i16=new Int16Array(inp.length); for(let i=0;i<inp.length;i++){let s=Math.max(-1,Math.min(1,inp[i])); i16[i]=s<0?s*0x8000:s*0x7FFF;} if(f==='mp3'){const d=encoder.encodeBuffer(i16); if(d.length)mp3Chunks.push(new Int8Array(d));} else {wavChunks.push(i16); wavLen+=i16.length;} };
