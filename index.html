@@ -42,7 +42,7 @@ audio{width:100%;margin-top:10px} .msg{margin-top:10px;padding:10px;border-radiu
 <div id="exito"><div style="font-size:60px">✅</div><div class="big">¡Tu audio<br>ha sido entregado!</div><button onclick="location.reload()">Enviar otro</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
 <script>
-const WEBAPP_URL="https://script.google.com/macros/s/AKfycbwynoKf9J7OzSLUZH66BziNgHdvgY8n0DoTgB5Wvg6bTLSIIhUPFLkjGEOf4AEZ2V1h/exec";
+const WEBAPP_URL="https://script.google.com/macros/s/AKfycbxkl8_9AmnLM1aKbhLHPFvO0AJbrzWujcn3ciUt57jj4Yw1AyQvPcszTcceXjBLFFDA/exec";
 let modo='grabar',stream=null,ctx=null,proc=null,src=null,an=null,enc=null,mp3=[],wav=[],wavLen=0,rec=null,chunks=[],grabando=false,pausado=false,timer=null,seg=0,blob=null,ext='mp3',tipo='audio/mpeg';
 function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0')}
 fetch(WEBAPP_URL+"?action=carpetas").then(r=>r.json()).then(l=>{const s=document.getElementById('carpeta');l.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nombre;s.appendChild(o)})}).catch(()=>{});
@@ -107,13 +107,18 @@ function abrirPanel(){document.getElementById('panel').style.display='block'}
 function cerrarPanel(){document.getElementById('panel').style.display='none'}
 async function entrarD(){
   claveD=document.getElementById('clave').value.trim();
-  try{ const r=await fetch(WEBAPP_URL+"?action=verificar&clave="+encodeURIComponent(claveD)); const j=await r.json();
+  if(!claveD){ document.getElementById('msgD').textContent='Escribe tu clave'; document.getElementById('msgD').className='msg error'; return; }
+  try{
+    const r=await fetch(WEBAPP_URL+"?action=verificar&clave="+encodeURIComponent(claveD));
+    const txt=await r.text();
+    if(txt.trim().startsWith('<')){ alert('Falta actualizar el Code.gs en Apps Script.\n\nTu Apps Script todavía es el viejo, por eso no responde como docente.\n\n1. Pega el Code.gs nuevo que te di\n2. Implementar > Nueva implementación > Implementar\n3. Vuelve a entrar aquí.'); return; }
+    const j=JSON.parse(txt);
     if(j.ok){ document.getElementById('loginD').style.display='none'; document.getElementById('zonaD').style.display='block'; cargarSecciones(); cargarAudios(); }
     else { const m=document.getElementById('msgD'); m.textContent='Clave incorrecta'; m.className='msg error'; }
-  }catch(e){ alert('No se pudo conectar. Revisa tu internet.'); }
+  }catch(e){ alert('No se pudo conectar con Google. Revisa tu internet y vuelve a intentar.'); }
 }
 async function cargarSecciones(){
-  const r=await fetch(WEBAPP_URL+"?action=carpetas"); const list=await r.json();
+  const r=await fetch(WEBAPP_URL+"?action=carpetas"); const list=await r.json().catch(()=>[]);
   const sel=document.getElementById('carpeta'); sel.innerHTML='<option value="">Elige tu sección</option>'; list.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nombre;sel.appendChild(o)});
   const div=document.getElementById('listaSecciones'); div.innerHTML='<b>Secciones creadas:</b>';
   div.innerHTML+='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between"><span>📂 General</span><button onclick="verSeccion(\'\',\'General\')" style="width:auto;padding:8px 12px;background:#2563eb;color:#fff">Ver</button></div>';
@@ -160,4 +165,4 @@ function buscarAudios(){
   },400);
 }
 </script>
-</body></html
+</body></html>
