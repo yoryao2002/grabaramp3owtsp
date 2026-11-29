@@ -78,7 +78,7 @@ const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxkl8_9AmnLM1aKbhLHP
 let modo='grabar',stream=null,ctx=null,proc=null,src=null,an=null,enc=null,mp3=[],wav=[],wavLen=0,rec=null,chunks=[],grabando=false,pausado=false,timer=null,seg=0,blob=null,ext='mp3',tipo='audio/mpeg',maxTimer=null;
 function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0')}
 function msg(t,err){const m=document.getElementById('msg');m.textContent=t;m.className='msg '+(err?'error':'ok')}
-fetch(WEBAPP_URL+"?action=carpetas").then(r=>r.json()).then(l=>{const s=document.getElementById('carpeta');l.filter(c=>c.activa!==false).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nombre;s.appendChild(o)})}).catch(()=>{});
+fetch(WEBAPP_URL+"?action=carpetas&soloActivas=1").then(r=>r.json()).then(l=>{const s=document.getElementById('carpeta');l.filter(c=>c.activa!==false).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nombre;s.appendChild(o)})}).catch(()=>{});
 function tab(m){modo=m;document.getElementById('tabG').className=m==='grabar'?'on':'';document.getElementById('tabS').className=m==='subir'?'on':'';document.getElementById('cGrabar').style.display=m==='grabar'?'block':'none';document.getElementById('cSubir').style.display=m==='subir'?'block':'none';upd()}
 function upd(){const b=document.getElementById('btnEnviar');if(blob){b.disabled=false;b.textContent='✅ Enviar audio';}else{b.disabled=true;b.textContent='Primero graba o sube tu audio';}}
 function vol(){if(!grabando||!an)return;const d=new Uint8Array(an.fftSize);an.getByteTimeDomainData(d);let mx=0;for(const v of d)mx=Math.max(mx,Math.abs(v-128));document.getElementById('nivel').style.width=Math.min(100,mx*2)+'%';if(grabando&&!pausado)requestAnimationFrame(vol);}
@@ -167,7 +167,7 @@ document.getElementById('btnEnviar').onclick=()=>{
 <div id="panel" style="display:none;position:fixed;inset:0;background:#fff;z-index:70;overflow:auto;padding:16px">
 <button onclick="cerrarPanel()" style="width:auto;padding:10px 16px;background:#e2e8f0">✕ Cerrar</button>
 <h2 style="margin:12px 0 4px">Panel docente</h2>
-<div id="loginD"><label>Clave</label><input id="clave" type="password" inputmode="numeric" placeholder="••••"><button onclick="entrarD()" style="background:#0f172a;color:#fff;margin-top:8px">Entrar</button><div id="msgD" class="msg"></div></div>
+<div id="loginD"><label>Clave</label><input id="clave" type="password" inputmode="numeric" placeholder="••••" autocomplete="new-password" name="clave-docente-nueva" autocapitalize="off" spellcheck="false"><button onclick="entrarD()" style="background:#0f172a;color:#fff;margin-top:8px">Entrar</button><div id="msgD" class="msg"></div></div>
 <div id="zonaD" style="display:none">
 <label>🔍 Buscar por nombre del estudiante</label><input id="buscar" placeholder="Ej: María López" oninput="buscarAudios()"><div id="resBuscar"></div>
 <label>Crear sección</label><div style="display:flex;gap:8px"><input id="nuevaSeccion" placeholder="Ej: Sección A"><button onclick="crearSeccion()" style="width:auto;background:#2563eb;color:#fff">+ Crear</button></div>
@@ -178,8 +178,8 @@ document.getElementById('btnEnviar').onclick=()=>{
 </div></div>
 <script>
 let claveD="", seccionActual="";
-function abrirPanel(){document.getElementById('panel').style.display='block'}
-function cerrarPanel(){document.getElementById('panel').style.display='none'}
+function abrirPanel(){const c=document.getElementById('clave'); if(c) c.value=''; document.getElementById('panel').style.display='block'}
+function cerrarPanel(){const c=document.getElementById('clave'); if(c) c.value=''; document.getElementById('panel').style.display='none'}
 async function entrarD(){
   claveD=document.getElementById('clave').value.trim();
   const m=document.getElementById('msgD');
@@ -189,13 +189,13 @@ async function entrarD(){
     const txt=await r.text();
     if(txt.trim().startsWith('<')){ alert('Falta actualizar el Code.gs en Apps Script.\n\n1. Pega el Code.gs nuevo\n2. Implementar > Nueva implementación > Implementar'); return; }
     const j=JSON.parse(txt);
-    if(j.ok){ document.getElementById('loginD').style.display='none'; document.getElementById('zonaD').style.display='block'; cargarSecciones(); cargarAudios(); }
+    if(j.ok){ document.getElementById('clave').value=''; claveD=claveD; document.getElementById('loginD').style.display='none'; document.getElementById('zonaD').style.display='block'; cargarSecciones(); cargarAudios(); }
     else { m.textContent='Clave incorrecta'; m.className='msg error'; }
   }catch(e){ alert('No se pudo conectar con Google. Revisa tu internet y vuelve a intentar.'); }
 }
 async function cargarSecciones(){
   try{
-    const r=await fetch(WEBAPP_URL+"?action=carpetas"); const list=await r.json();
+    const r=await fetch(WEBAPP_URL+"?action=carpetas&soloActivas=1"); const list=await r.json();
     const sel=document.getElementById('carpeta'); sel.innerHTML='<option value="">Elige tu sección</option>'; list.filter(c=>c.activa!==false).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nombre;sel.appendChild(o)});
     const div=document.getElementById('listaSecciones'); div.innerHTML='<b>Secciones creadas:</b>';
     div.innerHTML+='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between"><span>📂 General</span><button onclick="verSeccion(\'\',\'General\')" style="width:auto;padding:8px 12px;background:#2563eb;color:#fff">Ver</button></div>';
@@ -209,8 +209,15 @@ async function crearSeccion(){
   document.getElementById('nuevaSeccion').value=''; setTimeout(()=>{cargarSecciones(); alert('Sección creada');},900);
 }
 async function toggleSeccion(id, activa){
-  await fetch(WEBAPP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'toggleSeccion',clave:claveD,carpetaId:id,activa:activa})});
-  setTimeout(()=>{cargarSecciones();},900);
+  try{
+    const r=await fetch(WEBAPP_URL+"?action=toggleSeccion&clave="+encodeURIComponent(claveD)+"&carpetaId="+encodeURIComponent(id)+"&activa="+activa);
+    const txt=await r.text();
+    if(txt.trim().startsWith('<') || !txt.includes('"ok":true')){
+      alert('No se pudo desactivar.\n\nFalta actualizar el Code.gs:\n1. Pega el Code.gs nuevo\n2. Implementar > Administrar implementaciones > ✏️ > Nueva versión > Implementar\n3. Vuelve a intentar.');
+      return;
+    }
+    cargarSecciones();
+  }catch(e){ alert('No se pudo conectar con Google. Intenta de nuevo.'); }
 }
 async function borrarSeccion(id,nombre){
   if(!confirm('¿Eliminar la sección "'+nombre+'" y todo lo que tiene dentro?')) return;
