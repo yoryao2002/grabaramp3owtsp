@@ -1,8 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grabar y enviar audio</title>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:system-ui,Arial;background:#f1f5f9;color:#0f172a}
@@ -12,137 +9,242 @@ h1{font-size:26px;margin:0 0 6px} p{color:#475569;line-height:1.5}
 label{display:block;font-weight:700;margin:18px 0 6px}
 input,select{width:100%;padding:14px;border:2px solid #cbd5e1;border-radius:12px;font-size:16px}
 button{width:100%;padding:15px;border:0;border-radius:12px;font-size:17px;font-weight:800;cursor:pointer}
+.tabs{display:flex;gap:8px} .tabs button{background:#e2e8f0;color:#0f172a} .tabs button.on{background:#2563eb;color:#fff}
 .btn-grabar{background:#dc2626;color:#fff}
 .btn-grabar.grabando{animation:parpadeo 1s infinite}
 @keyframes parpadeo{50%{opacity:.6}}
+.btn-pausa{background:#f59e0b;color:#fff;margin-top:8px}
 .btn-enviar{background:#16a34a;color:#fff;margin-top:18px}
 .btn-enviar:disabled{background:#94a3b8}
 .btn-sec{background:#e2e8f0;color:#0f172a;margin-top:8px}
+.btn-escuchar{background:#2563eb;color:#fff;margin-top:8px}
 .grabador{background:#fefce8;border:1px solid #fde68a;border-radius:14px;padding:16px;text-align:center}
 .tiempo{font-size:38px;font-weight:900;margin:6px 0}
+#barra{height:8px;background:#e2e8f0;border-radius:20px;overflow:hidden} #nivel{height:100%;width:0%;background:#16a34a}
 audio{width:100%;margin-top:12px}
 .msg{margin-top:14px;padding:12px;border-radius:10px;display:none;font-weight:700}
 .msg.error{background:#fee2e2;color:#991b1b;display:block}
 .msg.ok{background:#dcfce7;color:#166534;display:block}
+#revisar{display:none;background:#eff6ff;border:2px solid #2563eb;border-radius:12px;padding:12px;margin-top:12px;text-align:center} #revisar.show{display:block}
 #exito{display:none;position:fixed;inset:0;background:#16a34a;color:#fff;z-index:50;padding:24px;text-align:center;flex-direction:column;justify-content:center;align-items:center}
 #exito.show{display:flex}
 #exito .big{font-size:44px;line-height:1.1;font-weight:900}
 #exito p{color:#fff;font-size:19px}
 #exito button{background:#fff;color:#16a34a;max-width:320px}
-</style>
-</head>
-<body>
+</style></head><body>
 <div class="wrap"><div class="card">
-  <h1>🎤 Grabar y enviar audio</h1>
-  <p>Graba aquí mismo con el micrófono de tu celular o computadora. No abre otra app.</p>
+<h1>🎤 Grabar y enviar audio</h1>
+<p>Graba aquí mismo con el micrófono de tu celular o computadora. No abre otra app.</p>
+<label>Nombre del estudiante</label>
+<input id="nombre" placeholder="Ej: María López" autocomplete="name">
+<label>Sección</label>
+<select id="carpeta"><option value="">Elige tu sección</option></select>
 
-  <label>Nombre del estudiante</label>
-  <input id="nombre" placeholder="Ej: María López" autocomplete="name">
+<div class="tabs" style="margin-top:16px"><button id="tabG" class="on" onclick="tab('grabar')">🎙️ Grabar</button><button id="tabS" onclick="tab('subir')">📁 Subir</button></div>
 
-  <label>Carpeta donde enviar</label>
-  <select id="carpeta"><option value="">Carpeta general</option></select>
-
-  <label>Grabación</label>
-  <div class="grabador">
-    <div id="estado">Listo para grabar</div>
-    <div class="tiempo" id="tiempo">00:00</div>
-    <button class="btn-grabar" id="btnGrabar">● Empezar a grabar</button>
-    <button class="btn-sec" id="btnBorrar" style="display:none">🗑️ Borrar y grabar de nuevo</button>
-    <audio id="player" controls style="display:none"></audio>
-    <p id="info" style="font-size:13px"></p>
-  </div>
-
-  <div id="msg" class="msg"></div>
-  <button class="btn-enviar" id="btnEnviar">Enviar audio</button>
-  <p style="font-size:13px;text-align:center">Se guardará como: <b>Tu Nombre - fecha - hora</b> en formato WhatsApp (.opus)</p>
-</div></div>
-
-<div id="exito">
-  <div style="font-size:70px">✅</div>
-  <div class="big">¡Tu audio<br>ha sido entregado!</div>
-  <p id="exitoDetalle"></p>
-  <button onclick="location.reload()">Enviar otro audio</button>
+<div id="cGrabar">
+<label>Formato</label>
+<select id="formato"><option value="mp3">MP3</option><option value="opus">WhatsApp (.opus)</option><option value="wav">WAV</option><option value="ogg">OGG</option></select>
+<label>Tiempo máximo</label>
+<select id="maxMin"><option value="2">2 min</option><option value="5" selected>5 min</option><option value="10">10 min</option></select>
+<label>Grabación</label>
+<div class="grabador">
+<div id="estado">Listo para grabar</div>
+<div class="tiempo" id="tiempo">00:00</div>
+<div id="barra"><div id="nivel"></div></div>
+<button class="btn-grabar" id="btnGrabar" style="margin-top:10px">● Empezar a grabar</button>
+<button class="btn-pausa" id="btnPausa" style="display:none">⏸️ Pausar</button>
+<button class="btn-sec" id="btnBorrar" style="display:none">🗑️ Borrar y grabar de nuevo</button>
+<div id="revisar"><b>Escúchalo antes de enviar</b><audio id="player" controls></audio><button class="btn-escuchar" onclick="document.getElementById('player').play()">▶ Escuchar</button><p id="info" style="font-size:13px"></p></div>
+</div>
 </div>
 
+<div id="cSubir" style="display:none">
+<label>Archivo</label>
+<input id="archivo" type="file" accept=".mp3,.opus,.ogg,.wav,.m4a,.aac,.webm,audio/*">
+<audio id="playerSubir" controls style="display:none"></audio><p id="infoSubir" style="font-size:13px;color:#475569"></p>
+</div>
+
+<div id="msg" class="msg"></div>
+<button class="btn-enviar" id="btnEnviar" disabled>Primero graba o sube tu audio</button>
+<p style="font-size:13px;text-align:center">Se guardará como: <b>Tu Nombre - fecha - hora</b></p>
+</div></div>
+
+<div id="exito"><div style="font-size:70px">✅</div><div class="big">¡Tu audio<br>ha sido entregado!</div><p id="exitoDetalle"></p><button onclick="location.reload()">Enviar otro audio</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
 <script>
-// VERSION PERMANENTE - URL ya pegada, lista para GitHub Pages
-const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwynoKf9J7OzSLUZH66BziNgHdvgY8n0DoTgB5Wvg6bTLSIIhUPFLkjGEOf4AEZ2V1h/exec";
-
-let rec=null, chunks=[], stream=null, grabando=false, timer=null, seg=0, blob=null;
-
-function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0'); }
-function msg(t,err){ const m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(err?'error':'ok'); }
-
-// Cargar carpetas desde Apps Script
-fetch(WEBAPP_URL + "?action=carpetas")
-  .then(r=>r.json()).then(list=>{
-    const sel=document.getElementById('carpeta');
-    list.forEach(c=>{ const o=document.createElement('option'); o.value=c.id; o.textContent=c.nombre; sel.appendChild(o); });
-  }).catch(()=>{});
-
-document.getElementById('btnGrabar').onclick = async ()=>{
-  if(!grabando){ await iniciar(); } else { detener(); }
-};
+const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxkl8_9AmnLM1aKbhLHPFvO0AJbrzWujcn3ciUt57jj4Yw1AyQvPcszTcceXjBLFFDA/exec";
+let modo='grabar',stream=null,ctx=null,proc=null,src=null,an=null,enc=null,mp3=[],wav=[],wavLen=0,rec=null,chunks=[],grabando=false,pausado=false,timer=null,seg=0,blob=null,ext='mp3',tipo='audio/mpeg',maxTimer=null;
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0')}
+function msg(t,err){const m=document.getElementById('msg');m.textContent=t;m.className='msg '+(err?'error':'ok')}
+fetch(WEBAPP_URL+"?action=carpetas").then(r=>r.json()).then(l=>{const s=document.getElementById('carpeta');l.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nombre;s.appendChild(o)})}).catch(()=>{});
+function tab(m){modo=m;document.getElementById('tabG').className=m==='grabar'?'on':'';document.getElementById('tabS').className=m==='subir'?'on':'';document.getElementById('cGrabar').style.display=m==='grabar'?'block':'none';document.getElementById('cSubir').style.display=m==='subir'?'block':'none';upd()}
+function upd(){const b=document.getElementById('btnEnviar');if(blob){b.disabled=false;b.textContent='✅ Enviar audio';}else{b.disabled=true;b.textContent='Primero graba o sube tu audio';}}
+function vol(){if(!grabando||!an)return;const d=new Uint8Array(an.fftSize);an.getByteTimeDomainData(d);let mx=0;for(const v of d)mx=Math.max(mx,Math.abs(v-128));document.getElementById('nivel').style.width=Math.min(100,mx*2)+'%';if(grabando&&!pausado)requestAnimationFrame(vol);}
+document.getElementById('btnGrabar').onclick=async()=>{if(!grabando)await iniciar();else detener()};
+document.getElementById('btnPausa').onclick=()=>{pausado=!pausado;document.getElementById('btnPausa').textContent=pausado?'▶ Seguir':'⏸️ Pausar';if(rec){pausado?rec.pause():rec.resume();} if(!pausado)vol();};
 async function iniciar(){
   try{
-    // ESTO SÍ PIDE PERMISO porque esta página NO está dentro del iframe de Google
-    stream = await navigator.mediaDevices.getUserMedia({ audio:true });
-    chunks=[];
-    const tipos=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm','audio/mp4'];
-    let mime=''; for(const t of tipos){ if(MediaRecorder.isTypeSupported(t)){ mime=t; break; } }
-    rec = new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
-    rec.ondataavailable=e=>{ if(e.data.size>0) chunks.push(e.data); };
-    rec.onstop=()=>{
-      blob = new Blob(chunks,{type:'audio/ogg; codecs=opus'});
-      const p=document.getElementById('player'); p.src=URL.createObjectURL(blob); p.style.display='block';
-      document.getElementById('info').textContent="Listo: "+(blob.size/1024/1024).toFixed(2)+" MB. Escúchalo antes de enviar.";
-      document.getElementById('btnBorrar').style.display='block';
-      stream.getTracks().forEach(t=>t.stop());
-    };
-    rec.start(250); grabando=true; seg=0;
+    document.getElementById('revisar').classList.remove('show');blob=null;upd();
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    ctx=new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended')await ctx.resume();
+    src=ctx.createMediaStreamSource(stream); an=ctx.createAnalyser(); an.fftSize=1024; src.connect(an);
+    const f=document.getElementById('formato').value; ext=f; grabando=true; pausado=false; seg=0;
+    if(f==='opus'||f==='ogg'){chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.start(250);}
+    else{
+      proc=ctx.createScriptProcessor(4096,1,1); const g=ctx.createGain(); g.gain.value=0; proc.connect(g); g.connect(ctx.destination); src.connect(proc);
+      if(f==='mp3'){enc=new lamejs.Mp3Encoder(1,ctx.sampleRate,128);mp3=[];}else{wav=[];wavLen=0;}
+      proc.onaudioprocess=e=>{if(!grabando||pausado)return; const d=e.inputBuffer.getChannelData(0);
+        if(f==='mp3'){const s=new Int16Array(d.length);for(let i=0;i<d.length;i++)s[i]=Math.max(-32768,Math.min(32767,d[i]*32767));const o=enc.encodeBuffer(s);if(o.length)mp3.push(new Int8Array(o));}
+        else{wav.push(new Float32Array(d));wavLen+=d.length;}};
+    }
     document.getElementById('estado').textContent="🔴 Grabando... habla ahora";
     const b=document.getElementById('btnGrabar'); b.textContent="■ Detener grabación"; b.classList.add('grabando');
-    timer=setInterval(()=>{ seg++; document.getElementById('tiempo').textContent=fmt(seg); },1000);
-    setTimeout(()=>{ if(grabando) detener(); }, 10*60*1000);
-  }catch(e){
-    alert("No se pudo usar el micrófono.\n\nRevisa que:\n1. Esta página esté en HTTPS (GitHub Pages / Netlify)\n2. Le diste Permitir al micrófono en el navegador\n3. No estés dentro de Apps Script / Moodle embebido");
-  }
+    document.getElementById('btnPausa').style.display='block';
+    timer=setInterval(()=>{seg++;document.getElementById('tiempo').textContent=fmt(seg);},1000);
+    const maxMin=parseInt(document.getElementById('maxMin').value,10)||5;
+    clearTimeout(maxTimer); maxTimer=setTimeout(()=>{if(grabando)detener();},maxMin*60*1000);
+    vol();
+  }catch(e){ alert("No se pudo usar el micrófono.\n\n1. Dale Permitir al micrófono\n2. Esta página debe estar en HTTPS\n3. No estés dentro de Apps Script / Moodle embebido"); }
 }
+function wavBlob(){
+  const buf=ctx.createBuffer(1,wavLen,ctx.sampleRate); buf.getChannelData(0).set(concatFloat());
+  const len=44+wavLen*2, v=new DataView(new ArrayBuffer(len));
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF'); v.setUint32(4,len-8,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,ctx.sampleRate,true); v.setUint32(28,ctx.sampleRate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,wavLen*2,true);
+  const ch=buf.getChannelData(0); let o=44; for(let i=0;i<ch.length;i++){v.setInt16(o,Math.max(-32768,Math.min(32767,ch[i]*32767)),true); o+=2;}
+  return new Blob([v],{type:'audio/wav'});
+}
+function concatFloat(){const out=new Float32Array(wavLen);let o=0;wav.forEach(a=>{out.set(a,o);o+=a.length});return out;}
 function detener(){
-  if(!grabando) return; grabando=false; clearInterval(timer);
-  try{ rec.stop(); }catch(e){}
+  if(!grabando)return; grabando=false; clearInterval(timer); clearTimeout(maxTimer);
+  try{if(rec)rec.stop();}catch(e){}
+  try{if(proc)proc.disconnect();}catch(e){}
+  try{if(ctx)ctx.close();}catch(e){}
+  try{stream.getTracks().forEach(t=>t.stop());}catch(e){}
+  const f=document.getElementById('formato').value;
+  if(f==='mp3'){const fin=enc.flush();if(fin.length)mp3.push(new Int8Array(fin));blob=new Blob(mp3,{type:'audio/mpeg'});tipo='audio/mpeg';ext='mp3';}
+  else if(f==='wav'){blob=wavBlob();tipo='audio/wav';ext='wav';}
+  else{blob=new Blob(chunks,{type:f==='opus'?'audio/ogg; codecs=opus':'audio/ogg'});tipo=blob.type;ext=f;}
+  const p=document.getElementById('player'); p.src=URL.createObjectURL(blob);
+  document.getElementById('revisar').classList.add('show');
+  document.getElementById('info').textContent="Listo: "+(blob.size/1024/1024).toFixed(2)+" MB · Formato: "+ext.toUpperCase()+" · Escúchalo antes de enviar.";
+  document.getElementById('btnBorrar').style.display='block';
   document.getElementById('estado').textContent="Grabación terminada";
   const b=document.getElementById('btnGrabar'); b.textContent="● Grabar de nuevo"; b.classList.remove('grabando');
+  document.getElementById('btnPausa').style.display='none'; upd();
 }
-document.getElementById('btnBorrar').onclick=()=>{
-  blob=null; seg=0; document.getElementById('tiempo').textContent="00:00";
-  document.getElementById('player').style.display='none';
-  document.getElementById('info').textContent=""; document.getElementById('btnBorrar').style.display='none';
-  document.getElementById('estado').textContent="Listo para grabar";
-  document.getElementById('btnGrabar').textContent="● Empezar a grabar";
+document.getElementById('btnBorrar').onclick=()=>{blob=null;seg=0;document.getElementById('tiempo').textContent="00:00";document.getElementById('nivel').style.width='0%';document.getElementById('revisar').classList.remove('show');document.getElementById('info').textContent="";document.getElementById('btnBorrar').style.display='none';document.getElementById('estado').textContent="Listo para grabar";document.getElementById('btnGrabar').textContent="● Empezar a grabar";upd();};
+document.getElementById('archivo').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  blob=f; ext=f.name.split('.').pop().toLowerCase(); tipo=f.type||'audio/mpeg';
+  const p=document.getElementById('playerSubir'); p.src=URL.createObjectURL(f); p.style.display='block';
+  document.getElementById('infoSubir').textContent="Listo: "+f.name+" · "+(f.size/1024/1024).toFixed(2)+" MB · Escúchalo antes de enviar.";
+  upd();
 };
-
 document.getElementById('btnEnviar').onclick=()=>{
   const nombre=document.getElementById('nombre').value.trim();
-  if(nombre.length<3){ msg("Escribe tu nombre completo.",true); return; }
-  if(!blob){ msg("Primero graba tu audio.",true); return; }
+  if(nombre.length<3){msg("Escribe tu nombre completo.",true);return;}
+  if(!blob){msg("Primero graba o sube tu audio.",true);return;}
+  const carpetaId=document.getElementById('carpeta').value;
+  if(!carpetaId && !confirm('No elegiste sección. ¿Enviar a la carpeta general?')) return;
   const btn=document.getElementById('btnEnviar'); btn.disabled=true; btn.textContent="Enviando... no cierres la página";
   const reader=new FileReader();
   reader.onload=()=>{
     const base64=reader.result.split(',')[1];
-    // mode:no-cors = truco para que Google no bloquee la subida.
-    // La respuesta llega opaca, pero el archivo SÍ llega a Drive.
-    fetch(WEBAPP_URL,{
-      method:'POST', mode:'no-cors',
-      headers:{'Content-Type':'text/plain'},
-      body: JSON.stringify({ nombreEstudiante:nombre, carpetaId:document.getElementById('carpeta').value, fileName:'grabacion.opus', mimeType:'audio/ogg; codecs=opus', base64:base64 })
-    }).then(()=>{
-      document.getElementById('exitoDetalle').textContent="Guardado como: "+nombre+" - formato WhatsApp";
-      document.getElementById('exito').classList.add('show');
-    }).catch(()=>{ btn.disabled=false; btn.textContent="Enviar audio"; msg("Error al enviar. Intenta de nuevo.",true); });
+    const fileName='grabacion.'+ext;
+    fetch(WEBAPP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({nombreEstudiante:nombre,carpetaId:carpetaId,fileName:fileName,mimeType:tipo,base64:base64})})
+    .then(()=>{document.getElementById('exitoDetalle').textContent="Guardado como: "+nombre+" · Formato: "+ext.toUpperCase();document.getElementById('exito').classList.add('show');})
+    .catch(()=>{btn.disabled=false;btn.textContent="✅ Enviar audio";msg("Error al enviar. Intenta de nuevo.",true);});
   };
   reader.readAsDataURL(blob);
 };
 </script>
-</body>
-</html>
+
+<!-- PANEL DOCENTE -->
+<div id="lock" onclick="abrirPanel()" style="position:fixed;right:14px;bottom:14px;width:52px;height:52px;border-radius:50%;background:#0f172a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.3)">🔒</div>
+<div id="panel" style="display:none;position:fixed;inset:0;background:#fff;z-index:70;overflow:auto;padding:16px">
+<button onclick="cerrarPanel()" style="width:auto;padding:10px 16px;background:#e2e8f0">✕ Cerrar</button>
+<h2 style="margin:12px 0 4px">Panel docente</h2>
+<div id="loginD"><label>Clave</label><input id="clave" type="password" inputmode="numeric" placeholder="••••"><button onclick="entrarD()" style="background:#0f172a;color:#fff;margin-top:8px">Entrar</button><div id="msgD" class="msg"></div></div>
+<div id="zonaD" style="display:none">
+<label>🔍 Buscar por nombre del estudiante</label><input id="buscar" placeholder="Ej: María López" oninput="buscarAudios()"><div id="resBuscar"></div>
+<label>Crear sección</label><div style="display:flex;gap:8px"><input id="nuevaSeccion" placeholder="Ej: Sección A"><button onclick="crearSeccion()" style="width:auto;background:#2563eb;color:#fff">+ Crear</button></div>
+<div id="listaSecciones" style="margin-top:12px"></div>
+<h3 style="margin-top:16px">Audios de la sección: <span id="tituloSec">General</span></h3>
+<button onclick="cargarAudios()" style="background:#0ea5e9;color:#fff">🔄 Actualizar</button>
+<div id="listaAudios"></div>
+</div></div>
+<script>
+let claveD="", seccionActual="";
+function abrirPanel(){document.getElementById('panel').style.display='block'}
+function cerrarPanel(){document.getElementById('panel').style.display='none'}
+async function entrarD(){
+  claveD=document.getElementById('clave').value.trim();
+  const m=document.getElementById('msgD');
+  if(!claveD){ m.textContent='Escribe tu clave'; m.className='msg error'; return; }
+  try{
+    const r=await fetch(WEBAPP_URL+"?action=verificar&clave="+encodeURIComponent(claveD));
+    const txt=await r.text();
+    if(txt.trim().startsWith('<')){ alert('Falta actualizar el Code.gs en Apps Script.\n\n1. Pega el Code.gs nuevo\n2. Implementar > Nueva implementación > Implementar'); return; }
+    const j=JSON.parse(txt);
+    if(j.ok){ document.getElementById('loginD').style.display='none'; document.getElementById('zonaD').style.display='block'; cargarSecciones(); cargarAudios(); }
+    else { m.textContent='Clave incorrecta'; m.className='msg error'; }
+  }catch(e){ alert('No se pudo conectar con Google. Revisa tu internet y vuelve a intentar.'); }
+}
+async function cargarSecciones(){
+  try{
+    const r=await fetch(WEBAPP_URL+"?action=carpetas"); const list=await r.json();
+    const sel=document.getElementById('carpeta'); sel.innerHTML='<option value="">Elige tu sección</option>'; list.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nombre;sel.appendChild(o)});
+    const div=document.getElementById('listaSecciones'); div.innerHTML='<b>Secciones creadas:</b>';
+    div.innerHTML+='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between"><span>📂 General</span><button onclick="verSeccion(\'\',\'General\')" style="width:auto;padding:8px 12px;background:#2563eb;color:#fff">Ver</button></div>';
+    list.forEach(c=>{ div.innerHTML+='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between;gap:8px"><span>📁 '+c.nombre+'</span><span style="display:flex;gap:6px"><button onclick="verSeccion(\''+c.id+'\',\''+c.nombre.replace(/\'/g,'')+'\')" style="width:auto;padding:8px 12px;background:#2563eb;color:#fff">Ver</button><button onclick="borrarSeccion(\''+c.id+'\',\''+c.nombre.replace(/\'/g,'')+'\')" style="width:auto;padding:8px 12px;background:#dc2626;color:#fff">Eliminar</button></span></div>'; });
+  }catch(e){}
+}
+function verSeccion(id,nombre){ seccionActual=id; document.getElementById('tituloSec').textContent=nombre; cargarAudios(); }
+async function crearSeccion(){
+  const n=document.getElementById('nuevaSeccion').value.trim(); if(!n) return alert('Escribe el nombre de la sección');
+  await fetch(WEBAPP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'crearCarpeta',clave:claveD,nombre:n})});
+  document.getElementById('nuevaSeccion').value=''; setTimeout(()=>{cargarSecciones(); alert('Sección creada');},900);
+}
+async function borrarSeccion(id,nombre){
+  if(!confirm('¿Eliminar la sección "'+nombre+'" y todo lo que tiene dentro?')) return;
+  await fetch(WEBAPP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'eliminarCarpeta',clave:claveD,carpetaId:id})});
+  if(seccionActual===id) seccionActual=''; setTimeout(()=>{cargarSecciones(); cargarAudios();},900);
+}
+async function cargarAudios(){
+  document.getElementById('listaAudios').innerHTML='Cargando...';
+  try{
+    const r=await fetch(WEBAPP_URL+"?action=audios&clave="+encodeURIComponent(claveD)+"&carpetaId="+encodeURIComponent(seccionActual));
+    const list=await r.json(); pintarAudios(list, document.getElementById('listaAudios'));
+  }catch(e){ document.getElementById('listaAudios').innerHTML='<p>No se pudo cargar.</p>'; }
+}
+function pintarAudios(list, div){
+  if(!list || list.error){ div.innerHTML='<p>Clave incorrecta o error al cargar.</p>'; return; }
+  if(!list.length){ div.innerHTML='<p>No hay audios aquí todavía.</p>'; return; }
+  div.innerHTML=''; list.forEach(a=>{
+    const d=document.createElement('div'); d.style.cssText='border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:8px 0';
+    d.innerHTML='<b>'+a.nombre+'</b><br><small>'+(a.seccion?'Sección: '+a.seccion+' · ':'')+new Date(a.fecha).toLocaleString()+' · '+(a.tamano/1024/1024).toFixed(2)+' MB</small><br><a href="'+a.url+'" target="_blank">▶ Abrir en Drive</a> &nbsp; <button onclick="borrarAudio(\''+a.id+'\',\''+a.nombre.replace(/\'/g,'')+'\')" style="width:auto;padding:6px 10px;background:#dc2626;color:#fff;font-size:13px">Eliminar</button><br><audio controls src="https://drive.google.com/uc?export=download&id='+a.id+'" style="width:100%;margin-top:6px"></audio>';
+    div.appendChild(d);
+  });
+}
+async function borrarAudio(id,nombre){
+  if(!confirm('¿Eliminar "'+nombre+'"?')) return;
+  await fetch(WEBAPP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'eliminarAudio',clave:claveD,fileId:id})});
+  setTimeout(()=>{cargarAudios(); buscarAudios();},900);
+}
+let tBuscar=null;
+function buscarAudios(){
+  clearTimeout(tBuscar); tBuscar=setTimeout(async()=>{
+    const q=document.getElementById('buscar').value.trim(); const div=document.getElementById('resBuscar');
+    if(q.length<2){ div.innerHTML=''; return; }
+    div.innerHTML='Buscando...';
+    try{
+      const r=await fetch(WEBAPP_URL+"?action=buscar&clave="+encodeURIComponent(claveD)+"&q="+encodeURIComponent(q));
+      const list=await r.json(); div.innerHTML='<b>Resultados para "'+q+'":</b>'; pintarAudios(list, div);
+    }catch(e){ div.innerHTML='<p>No se pudo buscar.</p>'; }
+  },400);
+}
+</script>
+</body></html>
